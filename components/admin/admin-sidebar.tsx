@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderTree, Link2, Tags, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, FolderTree, Link2, Tags, Users, ArrowLeft } from "lucide-react";
 
 const adminNavItems = [
   { href: "/admin", label: "仪表盘", icon: LayoutDashboard },
   { href: "/admin/categories", label: "分类管理", icon: FolderTree },
   { href: "/admin/links", label: "链接管理", icon: Link2 },
   { href: "/admin/tags", label: "标签管理", icon: Tags },
+  { href: "/admin/users", label: "用户管理", icon: Users },
 ];
 
 export function AdminSidebar() {
@@ -16,7 +17,7 @@ export function AdminSidebar() {
 
   return (
     <aside className="hidden w-60 shrink-0 lg:block">
-      <div className="sticky top-15 flex h-[calc(100vh-3.75rem)] flex-col">
+      <div className="sticky top-14 flex h-[calc(100vh-3.5rem)] flex-col">
         <div className="flex-1 overflow-y-auto px-3 py-4">
           <div className="mb-3 px-3">
             <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50">

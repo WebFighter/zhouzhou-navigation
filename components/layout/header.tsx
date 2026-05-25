@@ -51,7 +51,7 @@ export function Header() {
             <SheetTitle className="sr-only">导航菜单</SheetTitle>
             <div className="flex items-center gap-2.5 border-b px-5 py-5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground text-sm font-bold tracking-tight">
-                舟
+                周
               </div>
               <span className="text-base font-semibold">周周导航</span>
             </div>
@@ -83,7 +83,7 @@ export function Header() {
         {/* Logo */}
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground text-sm font-bold tracking-tight shadow-sm">
-            舟
+            周
           </div>
           <span className="hidden text-base font-semibold tracking-tight sm:inline">周周导航</span>
         </Link>

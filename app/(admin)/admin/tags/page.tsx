@@ -1,14 +1,7 @@
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
 import { TagTable } from "@/components/admin/tag-table";
 
 export default async function AdminTagsPage() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    redirect("/");
-  }
-
   const tags = await prisma.tag.findMany({
     orderBy: { name: "asc" },
     include: { _count: { select: { links: true } } },

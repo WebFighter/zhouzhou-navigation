@@ -1,14 +1,7 @@
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
 import { LinkTable } from "@/components/admin/link-table";
 
 export default async function AdminLinksPage() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    redirect("/");
-  }
-
   const [links, categories, tags] = await Promise.all([
     prisma.link.findMany({
       orderBy: { sort: "asc" },

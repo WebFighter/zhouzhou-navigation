@@ -1,35 +1,30 @@
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
 import Link from "next/link";
-import { FolderTree, Link2, Tags } from "lucide-react";
+import { FolderTree, Link2, Tags, Users } from "lucide-react";
 
 export default async function AdminPage() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    redirect("/");
-  }
-
-  const [categoryCount, linkCount, tagCount] = await Promise.all([
+  const [categoryCount, linkCount, tagCount, userCount] = await Promise.all([
     prisma.category.count(),
     prisma.link.count(),
     prisma.tag.count(),
+    prisma.user.count(),
   ]);
 
   const stats = [
     { label: "分类", count: categoryCount, icon: FolderTree, href: "/admin/categories", color: "from-blue-500 to-indigo-500" },
     { label: "链接", count: linkCount, icon: Link2, href: "/admin/links", color: "from-violet-500 to-purple-500" },
     { label: "标签", count: tagCount, icon: Tags, href: "/admin/tags", color: "from-emerald-500 to-teal-500" },
+    { label: "用户", count: userCount, icon: Users, href: "/admin/users", color: "from-amber-500 to-orange-500" },
   ];
 
   return (
     <div className="py-6 lg:py-8">
       <div className="mb-8">
-        <h1 className="text-xl font-semibold tracking-tight">后台管理</h1>
-        <p className="mt-1 text-sm text-muted-foreground">管理导航站的分类、链接和标签</p>
+        <h1 className="text-xl font-semibold tracking-tight">仪表盘</h1>
+        <p className="mt-1 text-sm text-muted-foreground">管理导航站的分类、链接、标签和用户</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
           <Link
             key={stat.label}

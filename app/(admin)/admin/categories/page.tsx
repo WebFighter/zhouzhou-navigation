@@ -1,14 +1,7 @@
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
 import { CategoryTable } from "@/components/admin/category-table";
 
 export default async function AdminCategoriesPage() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    redirect("/");
-  }
-
   const categories = await prisma.category.findMany({
     orderBy: { sort: "asc" },
     include: { _count: { select: { links: true } } },
