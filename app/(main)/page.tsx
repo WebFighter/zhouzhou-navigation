@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ToolCard } from "@/components/navigation/tool-card";
+import { ScrollToCategory } from "@/components/navigation/scroll-to-category";
 import {
   Flame, MessageSquare, PenTool, Image, Video, Music, Code,
   Search, Bot, Zap, BookOpen, Palette, type LucideIcon, SearchX
@@ -28,9 +29,9 @@ const categoryGradients: Record<string, string> = {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; cat?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, cat } = await searchParams;
 
   const categories = await prisma.category.findMany({
     orderBy: { sort: "asc" },
@@ -62,6 +63,7 @@ export default async function HomePage({
 
   return (
     <div className="py-6 lg:py-8">
+      <ScrollToCategory />
       {/* Search result banner */}
       {q && (
         <div className="mb-8 flex items-center gap-3 rounded-xl bg-primary/5 border border-primary/10 px-5 py-3.5">
