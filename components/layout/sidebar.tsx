@@ -17,27 +17,36 @@ export async function Sidebar() {
   });
 
   return (
-    <aside className="hidden w-56 shrink-0 border-r lg:block">
-      <div className="sticky top-14 flex h-[calc(100vh-3.5rem)] flex-col overflow-y-auto">
-        <nav className="flex flex-col gap-0.5 p-3">
-          {categories.map((category) => {
-            const Icon = iconMap[category.icon ?? ""] ?? Zap;
-            const anchorId = `category-${category.id}`;
-            return (
-              <Link
-                key={category.id}
-                href={`#${anchorId}`}
-                className="group flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <Icon className="h-4 w-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />
-                <span className="truncate">{category.name}</span>
-                <span className="ml-auto text-xs text-muted-foreground/50 tabular-nums">
-                  {category._count.links}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
+    <aside className="hidden w-60 shrink-0 lg:block">
+      <div className="sticky top-15 flex h-[calc(100vh-3.75rem)] flex-col">
+        <div className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin">
+          <div className="mb-3 px-3">
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+              工具分类
+            </span>
+          </div>
+          <nav className="flex flex-col gap-0.5">
+            {categories.map((category) => {
+              const Icon = iconMap[category.icon ?? ""] ?? Zap;
+              const anchorId = "category-" + category.id;
+              return (
+                <Link
+                  key={category.id}
+                  href={"#" + anchorId}
+                  className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] text-muted-foreground transition-all hover:bg-accent hover:text-foreground"
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted/60 text-muted-foreground/70 transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="truncate font-medium">{category.name}</span>
+                  <span className="ml-auto text-[11px] tabular-nums text-muted-foreground/40 font-medium">
+                    {category._count.links}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
       </div>
     </aside>
   );
