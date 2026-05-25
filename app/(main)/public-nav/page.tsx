@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { ToolCard } from "@/components/navigation/tool-card";
+import { ToolCardCollectible } from "@/components/navigation/tool-card-collectible";
 import { ScrollToCategory } from "@/components/navigation/scroll-to-category";
 import {
   Flame, MessageSquare, PenTool, Image, Video, Music, Code,
@@ -113,8 +113,9 @@ export default async function HomePage({
             {/* Cards grid */}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {category.links.map((link) => (
-                <ToolCard
+                <ToolCardCollectible
                   key={link.id}
+                  linkId={link.id}
                   title={link.title}
                   url={link.url}
                   description={link.description}

@@ -32,7 +32,7 @@ export async function Sidebar() {
               return (
                 <Link
                   key={category.id}
-                  href={"/?cat=" + category.id}
+                  href={"/public-nav?cat=" + category.id}
                   className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] text-muted-foreground transition-all hover:bg-accent hover:text-foreground"
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted/60 text-muted-foreground/70 transition-colors group-hover:bg-primary/10 group-hover:text-primary">

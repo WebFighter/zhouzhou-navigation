@@ -22,8 +22,10 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  categories Category[]
-  links      Link[]
+  categories    Category[]
+  links         Link[]
+  userCategories UserCategory[]
+  userLinks      UserLink[]
 
   @@map("users")
 }
@@ -57,7 +59,8 @@ model Link {
 
   user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   category Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  tags     LinkToTag[]
+  tags            LinkToTag[]
+  collectedByLinks UserLink[]
 
   @@map("links")
 }
@@ -80,4 +83,52 @@ model LinkToTag {
 
   @@id([linkId, tagId])
   @@map("link_to_tag")
+}
+
+model UserCategory {
+  id        String     @id @default(cuid())
+  name      String
+  icon      String?
+  sort      Int        @default(0)
+  userId    String     @map("user_id")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  links UserLink[]
+
+  @@map("user_categories")
+}
+
+model UserLink {
+  id           String       @id @default(cuid())
+  title        String
+  url          String
+  description  String?
+  icon         String?
+  sort         Int          @default(0)
+  categoryId   String       @map("category_id")
+  userId       String       @map("user_id")
+  sourceLinkId String?      @map("source_link_id")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      UserCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  sourceLink    Link?        @relation(fields: [sourceLinkId], references: [id], onDelete: SetNull)
+
+  @@map("user_links")
+}
+
+model Wallpaper {
+  id        String   @id @default(cuid())
+  sourceId  String   @unique @map("source_id")
+  title     String?
+  imageUrl  String   @map("image_url")
+  tags      String?
+  width     Int?
+  height    Int?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("wallpapers")
 }

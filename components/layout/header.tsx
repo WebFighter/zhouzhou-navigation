@@ -15,10 +15,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { signOut, useSession } from "next-auth/react";
-import { Search, Menu, Compass, Sparkles } from "lucide-react";
+import { Search, Menu, Compass, Sparkles, Bookmark } from "lucide-react";
 
 const navLinks = [
-  { href: "/", label: "首页", icon: Compass },
+  { href: "/public-nav", label: "发现", icon: Compass },
   { href: "/admin", label: "提交网站", adminOnly: true, icon: Sparkles },
 ];
 
@@ -31,9 +31,9 @@ export function Header() {
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     if (searchQuery.trim()) {
-      router.push("/?q=" + encodeURIComponent(searchQuery.trim()));
+      router.push("/public-nav?q=" + encodeURIComponent(searchQuery.trim()));
     } else {
-      router.push("/");
+      router.push("/public-nav");
     }
   }
 
@@ -151,6 +151,9 @@ export function Header() {
                 </div>
               </div>
               <DropdownMenuSeparator />
+              <DropdownMenuItem render={<Link href="/" />} className="py-2">
+                我的导航
+              </DropdownMenuItem>
               <DropdownMenuItem render={<Link href="/profile" />} className="py-2">
                 个人设置
               </DropdownMenuItem>
