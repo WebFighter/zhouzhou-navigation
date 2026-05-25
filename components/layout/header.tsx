@@ -32,6 +32,8 @@ export function Header() {
     e.preventDefault();
     if (searchQuery.trim()) {
       router.push("/?q=" + encodeURIComponent(searchQuery.trim()));
+    } else {
+      router.push("/");
     }
   }
 
