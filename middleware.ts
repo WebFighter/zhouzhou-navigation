@@ -8,16 +8,25 @@ export async function middleware(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.AUTH_SECRET });
   const isLoggedIn = !!token;
 
-  const protectedRoutes = ["/admin", "/profile"];
-  const authRoutes = ["/login", "/register"];
+  // Admin routes require ADMIN role
+  if (pathname.startsWith("/admin")) {
+    if (!isLoggedIn) {
+      return NextResponse.redirect(new URL("/login", req.nextUrl));
+    }
+    if ((token?.role as string) !== "ADMIN") {
+      return NextResponse.redirect(new URL("/", req.nextUrl));
+    }
+  }
 
-  if (protectedRoutes.some((route) => pathname.startsWith(route))) {
+  // Profile routes require login
+  if (pathname.startsWith("/profile")) {
     if (!isLoggedIn) {
       return NextResponse.redirect(new URL("/login", req.nextUrl));
     }
   }
 
-  if (authRoutes.some((route) => pathname.startsWith(route))) {
+  // Auth pages redirect logged-in users
+  if (pathname === "/login" || pathname === "/register") {
     if (isLoggedIn) {
       return NextResponse.redirect(new URL("/", req.nextUrl));
     }
