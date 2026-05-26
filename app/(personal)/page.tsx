@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getSystemUserId } from "@/lib/system-user";
 import { PersonalNavigation } from "@/components/personal/personal-navigation";
 
 const DEFAULT_CATEGORIES = [
@@ -16,7 +17,8 @@ export default async function HomePage() {
     redirect("/login");
   }
 
-  let categories = await prisma.userCategory.findMany({
+  // Fetch user's own categories
+  let userCategories = await prisma.userCategory.findMany({
     where: { userId: session.user.id },
     orderBy: { sort: "asc" },
     include: {
@@ -24,7 +26,7 @@ export default async function HomePage() {
     },
   });
 
-  if (categories.length === 0) {
+  if (userCategories.length === 0) {
     await prisma.userCategory.createMany({
       data: DEFAULT_CATEGORIES.map((name, i) => ({
         name,
@@ -32,7 +34,7 @@ export default async function HomePage() {
         userId: session.user.id,
       })),
     });
-    categories = await prisma.userCategory.findMany({
+    userCategories = await prisma.userCategory.findMany({
       where: { userId: session.user.id },
       orderBy: { sort: "asc" },
       include: {
@@ -41,9 +43,22 @@ export default async function HomePage() {
     });
   }
 
+  // Fetch global fixed categories from system user
+  const systemUserId = await getSystemUserId();
+  const fixedCategories = await prisma.userCategory.findMany({
+    where: { userId: systemUserId },
+    orderBy: { sort: "asc" },
+    include: {
+      links: { orderBy: { sort: "asc" } },
+    },
+  });
+
+  // Fixed categories first, then user's own
+  const allCategories = [...fixedCategories, ...userCategories];
+
   return (
     <PersonalNavigation
-      categories={categories}
+      categories={allCategories}
       user={{
         name: session.user.name ?? "",
         email: session.user.email ?? "",

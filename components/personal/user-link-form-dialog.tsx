@@ -19,6 +19,7 @@ interface UserLink {
   description: string | null;
   icon: string | null;
   sort: number;
+  isFixed: boolean;
   categoryId: string;
 }
 

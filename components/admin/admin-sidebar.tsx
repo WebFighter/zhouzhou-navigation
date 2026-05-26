@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderTree, Link2, Tags, Users, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, FolderTree, Link2, Tags, Users, ArrowLeft, Navigation } from "lucide-react";
 
 const adminNavItems = [
   { href: "/admin", label: "仪表盘", icon: LayoutDashboard },
@@ -10,6 +10,7 @@ const adminNavItems = [
   { href: "/admin/links", label: "链接管理", icon: Link2 },
   { href: "/admin/tags", label: "标签管理", icon: Tags },
   { href: "/admin/users", label: "用户管理", icon: Users },
+  { href: "/admin/user-nav", label: "用户导航", icon: Navigation },
 ];
 
 export function AdminSidebar() {

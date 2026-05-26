@@ -25,6 +25,7 @@ interface UserCategory {
   name: string;
   icon: string | null;
   sort: number;
+  isFixed: boolean;
 }
 
 interface UserCategoryFormDialogProps {

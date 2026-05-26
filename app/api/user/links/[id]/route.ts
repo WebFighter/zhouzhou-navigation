@@ -6,7 +6,7 @@ export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { userId, error } = await requireUser();
+  const { userId, role, error } = await requireUser();
   if (error) return error;
 
   const { id } = await params;
@@ -17,6 +17,9 @@ export async function PATCH(
   });
   if (!existing) {
     return NextResponse.json({ error: "链接不存在" }, { status: 404 });
+  }
+  if (existing.isFixed && role !== "ADMIN") {
+    return NextResponse.json({ error: "固定链接无法修改" }, { status: 403 });
   }
 
   if (body.categoryId) {
@@ -47,7 +50,7 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { userId, error } = await requireUser();
+  const { userId, role, error } = await requireUser();
   if (error) return error;
 
   const { id } = await params;
@@ -57,6 +60,9 @@ export async function DELETE(
   });
   if (!existing) {
     return NextResponse.json({ error: "链接不存在" }, { status: 404 });
+  }
+  if (existing.isFixed && role !== "ADMIN") {
+    return NextResponse.json({ error: "固定链接无法删除" }, { status: 403 });
   }
 
   await prisma.userLink.delete({ where: { id } });

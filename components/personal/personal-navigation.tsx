@@ -27,6 +27,7 @@ import {
   ExternalLink,
   Compass,
   Settings,
+  CircleHelp,
   LogOut,
   Loader2,
   ImageIcon,
@@ -49,6 +50,7 @@ interface UserLink {
   description: string | null;
   icon: string | null;
   sort: number;
+  isFixed: boolean;
   categoryId: string;
   sourceLinkId: string | null;
 }
@@ -58,6 +60,7 @@ interface UserCategory {
   name: string;
   icon: string | null;
   sort: number;
+  isFixed: boolean;
   links: UserLink[];
 }
 
@@ -261,6 +264,10 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
 
   // Theme
   const [themeDialogOpen, setThemeDialogOpen] = useState(false);
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const [profileName, setProfileName] = useState(user.name);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [helpDialogOpen, setHelpDialogOpen] = useState(false);
   const [themePreset, setThemePreset] = useState<string>("default");
   const [customPrimary, setCustomPrimary] = useState("#6366f1");
   const [customForeground, setCustomForeground] = useState("#1e1b4b");
@@ -438,6 +445,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
   // ── Category drag ──
   function handlePointerDown(idx: number, e: React.PointerEvent) {
     if (e.button !== 0) return;
+    if (categories[idx]?.isFixed) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     if (listRef.current) {
       const el = listRef.current.querySelector(`[data-cat-idx="${idx}"]`);
@@ -479,6 +487,8 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
   // ── Link drag ──
   function handleLinkPointerDown(idx: number, e: React.PointerEvent) {
     if (e.button !== 0) return;
+    const links = searchQuery ? globalFiltered : filteredLinks;
+    if (links[idx]?.isFixed) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     // Measure link item dimensions and column count from DOM
     if (linkGridRef.current) {
@@ -592,19 +602,29 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
   }
 
   const refreshData = useCallback(async () => {
-    const res = await fetch("/api/user/categories");
-    if (res.ok) {
-      const cats = (await res.json()).data;
-      const linkRes = await fetch("/api/user/links");
-      if (linkRes.ok) {
-        const links = (await linkRes.json()).data;
-        setCategories(
-          cats.map((cat: UserCategory) => ({
-            ...cat,
-            links: links.filter((l: UserLink) => l.categoryId === cat.id),
-          }))
-        );
-      }
+    const [userCatsRes, userLinksRes, fixedRes] = await Promise.all([
+      fetch("/api/user/categories"),
+      fetch("/api/user/links"),
+      fetch("/api/fixed-nav"),
+    ]);
+    if (!userCatsRes.ok || !userLinksRes.ok) return;
+
+    const cats = (await userCatsRes.json()).data;
+    const links = (await userLinksRes.json()).data;
+    const userCategories = cats.map((cat: UserCategory) => ({
+      ...cat,
+      links: links.filter((l: UserLink) => l.categoryId === cat.id),
+    }));
+
+    if (fixedRes.ok) {
+      const fixed = (await fixedRes.json()).data;
+      const fixedCategories = fixed.categories.map((cat: UserCategory) => ({
+        ...cat,
+        links: fixed.links.filter((l: UserLink) => l.categoryId === cat.id),
+      }));
+      setCategories([...fixedCategories, ...userCategories]);
+    } else {
+      setCategories(userCategories);
     }
   }, []);
 
@@ -709,7 +729,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
       onWheel={(e) => {
         if (searchQuery || categories.length < 2) return;
         if (linkDragIdx !== null || dragIdx !== null) return;
-        if (categoryDialogOpen || linkDialogOpen || wallpaperDialogOpen || themeDialogOpen) return;
+        if (categoryDialogOpen || linkDialogOpen || wallpaperDialogOpen || themeDialogOpen || profileDialogOpen) return;
         const now = Date.now();
         if (now - lastWheelSwitch.current < 200) return;
         if (Math.abs(e.deltaY) < 30) return;
@@ -789,9 +809,19 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                 <Compass className="h-3.5 w-3.5 mr-2" />
                 公共导航
               </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/profile" />} className="py-1.5">
+              <DropdownMenuItem
+                onClick={() => { setProfileName(user.name); setProfileDialogOpen(true); }}
+                className="py-1.5"
+              >
                 <Settings className="h-3.5 w-3.5 mr-2" />
                 个人设置
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setHelpDialogOpen(true)}
+                className="py-1.5"
+              >
+                <CircleHelp className="h-3.5 w-3.5 mr-2" />
+                帮助
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -1045,28 +1075,35 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
           className="fixed z-100 min-w-36 rounded-lg border bg-popover p-1 shadow-lg animate-in fade-in-0 zoom-in-95"
           style={{ left: catMenu.x, top: catMenu.y }}
         >
-          <button
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
-            onClick={() => {
-              const cat = categories.find((c) => c.id === catMenu.id);
-              if (cat) { setEditingCategory(cat); setCategoryDialogOpen(true); }
-              setCatMenu(null);
-            }}
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            编辑分类
-          </button>
-          <button
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
-            onClick={() => {
-              setDeleteTarget({ type: "category", id: catMenu.id });
-              setDeleteConfirmOpen(true);
-              setCatMenu(null);
-            }}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            删除分类
-          </button>
+          {!(categories.find((c) => c.id === catMenu.id)?.isFixed) && (
+            <button
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
+              onClick={() => {
+                const cat = categories.find((c) => c.id === catMenu.id);
+                if (cat) { setEditingCategory(cat); setCategoryDialogOpen(true); }
+                setCatMenu(null);
+              }}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              编辑分类
+            </button>
+          )}
+          {!(categories.find((c) => c.id === catMenu.id)?.isFixed) && (
+            <button
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
+              onClick={() => {
+                setDeleteTarget({ type: "category", id: catMenu.id });
+                setDeleteConfirmOpen(true);
+                setCatMenu(null);
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              删除分类
+            </button>
+          )}
+          {categories.find((c) => c.id === catMenu.id)?.isFixed && (
+            <div className="px-3 py-2 text-sm text-muted-foreground">固定分类</div>
+          )}
         </div>
       )}
 
@@ -1076,17 +1113,19 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
           className="fixed z-100 min-w-36 rounded-lg border bg-popover p-1 shadow-lg animate-in fade-in-0 zoom-in-95"
           style={{ left: linkMenu.x, top: linkMenu.y }}
         >
-          <button
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
-            onClick={() => {
-              const link = allLinks.find((l) => l.id === linkMenu.id);
-              if (link) { setEditingLink(link); setLinkDialogOpen(true); }
-              setLinkMenu(null);
-            }}
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            编辑链接
-          </button>
+          {!(allLinks.find((l) => l.id === linkMenu.id)?.isFixed) && (
+            <button
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
+              onClick={() => {
+                const link = allLinks.find((l) => l.id === linkMenu.id);
+                if (link) { setEditingLink(link); setLinkDialogOpen(true); }
+                setLinkMenu(null);
+              }}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              编辑链接
+            </button>
+          )}
           <button
             className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
             onClick={() => {
@@ -1098,17 +1137,19 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
             <ExternalLink className="h-3.5 w-3.5" />
             打开链接
           </button>
-          <button
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
-            onClick={() => {
-              setDeleteTarget({ type: "link", id: linkMenu.id });
-              setDeleteConfirmOpen(true);
-              setLinkMenu(null);
-            }}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            删除链接
-          </button>
+          {!(allLinks.find((l) => l.id === linkMenu.id)?.isFixed) && (
+            <button
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
+              onClick={() => {
+                setDeleteTarget({ type: "link", id: linkMenu.id });
+                setDeleteConfirmOpen(true);
+                setLinkMenu(null);
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              删除链接
+            </button>
+          )}
         </div>
       )}
 
@@ -1463,6 +1504,90 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
       </Dialog>
 
       {/* Delete confirm */}
+      {/* Profile settings dialog */}
+      <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>个人设置</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">邮箱</label>
+              <Input value={user.email} disabled className="bg-muted/50" />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">用户名</label>
+              <Input
+                value={profileName}
+                onChange={(e) => setProfileName(e.target.value)}
+                placeholder="输入用户名"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setProfileDialogOpen(false)}>取消</Button>
+              <Button
+                size="sm"
+                disabled={!profileName.trim() || profileSaving}
+                onClick={async () => {
+                  if (!profileName.trim()) return;
+                  setProfileSaving(true);
+                  try {
+                    const res = await fetch("/api/admin/profile", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ name: profileName.trim() }),
+                    });
+                    if (!res.ok) {
+                      const d = await res.json().catch(() => null);
+                      throw new Error(d?.error ?? "更新失败");
+                    }
+                    toast.success("更新成功");
+                    setProfileDialogOpen(false);
+                    refreshData();
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "更新失败");
+                  } finally {
+                    setProfileSaving(false);
+                  }
+                }}
+              >
+                {profileSaving && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+                保存修改
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Help dialog */}
+      <Dialog open={helpDialogOpen} onOpenChange={setHelpDialogOpen}>
+        <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden">
+          <div className="bg-primary/8 px-6 py-5 border-b border-border/50">
+            <h2 className="text-lg font-semibold tracking-tight">使用帮助</h2>
+            <p className="text-xs text-muted-foreground mt-1">快速上手周周导航</p>
+          </div>
+          <div className="px-6 py-4 space-y-4">
+            {[
+              { icon: "🖱️", title: "右键菜单", desc: "空白处右键可添加链接、切换壁纸和主题；在分类或链接上右键可编辑、删除" },
+              { icon: "✋", title: "拖拽排序", desc: "长按并拖动分类图标或链接图标，即可自由调整排列顺序" },
+              { icon: "🔄", title: "滚轮切换", desc: "在页面上滚动鼠标滚轮，可快速在分类之间来回切换" },
+              { icon: "🎨", title: "壁纸与主题", desc: "支持在线壁纸和本地纯色背景，8 款预设主题和自定义配色" },
+              { icon: "🔍", title: "全局搜索", desc: "顶部搜索框输入关键词，实时搜索所有分类下的链接" },
+              { icon: "📌", title: "固定内容", desc: "带锁标识的分类由管理员统一管理，所有用户共享且不可修改" },
+            ].map((item) => (
+              <div key={item.title} className="flex gap-3 items-start">
+                <span className="text-base mt-0.5 shrink-0">{item.icon}</span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground leading-tight">{item.title}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirm dialog */}
       <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>

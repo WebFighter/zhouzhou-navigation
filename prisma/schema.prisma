@@ -90,6 +90,7 @@ model UserCategory {
   name      String
   icon      String?
   sort      Int        @default(0)
+  isFixed   Boolean    @default(false) @map("is_fixed")
   userId    String     @map("user_id")
   createdAt DateTime   @default(now()) @map("created_at")
   updatedAt DateTime   @updatedAt @map("updated_at")
@@ -107,6 +108,7 @@ model UserLink {
   description  String?
   icon         String?
   sort         Int          @default(0)
+  isFixed      Boolean      @default(false) @map("is_fixed")
   categoryId   String       @map("category_id")
   userId       String       @map("user_id")
   sourceLinkId String?      @map("source_link_id")

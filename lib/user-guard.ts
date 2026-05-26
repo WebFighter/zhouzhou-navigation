@@ -6,5 +6,5 @@ export async function requireUser() {
   if (!session?.user) {
     return { error: NextResponse.json({ error: "未登录" }, { status: 401 }) };
   }
-  return { userId: session.user.id, error: null };
+  return { userId: session.user.id, role: session.user.role, error: null };
 }
