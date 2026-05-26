@@ -30,6 +30,7 @@ import {
   LogOut,
   Loader2,
   ImageIcon,
+  Paintbrush,
   Flame, MessageSquare, PenTool, Image, Video, Music, Code,
   Bot, Zap, BookOpen, Palette, Heart, Star, Sun,
   Moon, Cloud, Coffee, Globe, Rocket, Sparkles,
@@ -107,12 +108,138 @@ const WALLPAPERS: { id: string; label: string; css: string }[] = [
   { id: "solid-slate", label: "石墨", css: "#1e293b" },
 ];
 
+interface ThemePreset {
+  id: string;
+  label: string;
+  colors: {
+    primary: string;
+    foreground: string;
+    mutedForeground: string;
+    accent: string;
+    card: string;
+    background: string;
+    border: string;
+  };
+}
+
+const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: "default",
+    label: "星空蓝",
+    colors: {
+      primary: "oklch(0.65 0.22 265)",
+      foreground: "oklch(0.95 0.01 265)",
+      mutedForeground: "oklch(0.70 0.02 265)",
+      accent: "oklch(0.30 0.08 265)",
+      card: "oklch(0.15 0.02 265)",
+      background: "oklch(0.10 0.015 265)",
+      border: "oklch(0.25 0.02 265)",
+    },
+  },
+  {
+    id: "aurora",
+    label: "极光",
+    colors: {
+      primary: "oklch(0.70 0.16 195)",
+      foreground: "oklch(0.95 0.008 195)",
+      mutedForeground: "oklch(0.72 0.02 195)",
+      accent: "oklch(0.30 0.06 195)",
+      card: "oklch(0.15 0.015 195)",
+      background: "oklch(0.10 0.01 195)",
+      border: "oklch(0.25 0.015 195)",
+    },
+  },
+  {
+    id: "sunset",
+    label: "落日",
+    colors: {
+      primary: "oklch(0.72 0.20 30)",
+      foreground: "oklch(0.96 0.008 35)",
+      mutedForeground: "oklch(0.72 0.02 30)",
+      accent: "oklch(0.30 0.07 30)",
+      card: "oklch(0.15 0.015 30)",
+      background: "oklch(0.10 0.01 30)",
+      border: "oklch(0.25 0.015 30)",
+    },
+  },
+  {
+    id: "emerald",
+    label: "翡翠",
+    colors: {
+      primary: "oklch(0.62 0.18 155)",
+      foreground: "oklch(0.95 0.01 155)",
+      mutedForeground: "oklch(0.70 0.02 155)",
+      accent: "oklch(0.28 0.06 155)",
+      card: "oklch(0.15 0.015 155)",
+      background: "oklch(0.10 0.01 155)",
+      border: "oklch(0.25 0.015 155)",
+    },
+  },
+  {
+    id: "sakura",
+    label: "樱花",
+    colors: {
+      primary: "oklch(0.70 0.20 345)",
+      foreground: "oklch(0.96 0.008 345)",
+      mutedForeground: "oklch(0.72 0.02 345)",
+      accent: "oklch(0.30 0.06 345)",
+      card: "oklch(0.15 0.015 345)",
+      background: "oklch(0.10 0.01 345)",
+      border: "oklch(0.25 0.015 345)",
+    },
+  },
+  {
+    id: "amber",
+    label: "琥珀",
+    colors: {
+      primary: "oklch(0.75 0.18 70)",
+      foreground: "oklch(0.96 0.01 65)",
+      mutedForeground: "oklch(0.74 0.02 65)",
+      accent: "oklch(0.32 0.06 65)",
+      card: "oklch(0.15 0.015 65)",
+      background: "oklch(0.10 0.01 65)",
+      border: "oklch(0.25 0.015 65)",
+    },
+  },
+  {
+    id: "amethyst",
+    label: "紫晶",
+    colors: {
+      primary: "oklch(0.62 0.22 295)",
+      foreground: "oklch(0.95 0.01 295)",
+      mutedForeground: "oklch(0.70 0.02 295)",
+      accent: "oklch(0.28 0.07 295)",
+      card: "oklch(0.15 0.015 295)",
+      background: "oklch(0.10 0.01 295)",
+      border: "oklch(0.25 0.015 295)",
+    },
+  },
+  {
+    id: "ice",
+    label: "冰蓝",
+    colors: {
+      primary: "oklch(0.68 0.14 230)",
+      foreground: "oklch(0.96 0.008 230)",
+      mutedForeground: "oklch(0.74 0.015 230)",
+      accent: "oklch(0.30 0.05 230)",
+      card: "oklch(0.15 0.012 230)",
+      background: "oklch(0.10 0.008 230)",
+      border: "oklch(0.25 0.012 230)",
+    },
+  },
+];
+
 export function PersonalNavigation({ categories: initialCategories, user }: PersonalNavigationProps) {
   const [categories, setCategories] = useState<UserCategory[]>(initialCategories);
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(
     initialCategories[0]?.id ?? null
   );
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Sidebar slider indicator
+  const [sliderY, setSliderY] = useState(0);
+  const lastWheelSwitch = useRef(0);
+  const [switchDir, setSwitchDir] = useState(0); // 1=down, -1=up, 0=click
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<UserCategory | null>(null);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
@@ -132,6 +259,74 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
   const [wallpaperTotalPages, setWallpaperTotalPages] = useState(1);
   const [wallpaperLoading, setWallpaperLoading] = useState(false);
 
+  // Theme
+  const [themeDialogOpen, setThemeDialogOpen] = useState(false);
+  const [themePreset, setThemePreset] = useState<string>("default");
+  const [customPrimary, setCustomPrimary] = useState("#6366f1");
+  const [customForeground, setCustomForeground] = useState("#1e1b4b");
+  const [themeTab, setThemeTab] = useState<"preset" | "custom">("preset");
+
+  function applyTheme(colors: ThemePreset["colors"]) {
+    const root = document.documentElement;
+    root.style.setProperty("--primary", colors.primary);
+    root.style.setProperty("--primary-foreground", "oklch(0.98 0 0)");
+    root.style.setProperty("--ring", colors.primary);
+    root.style.setProperty("--foreground", colors.foreground);
+    root.style.setProperty("--muted-foreground", colors.mutedForeground);
+    root.style.setProperty("--accent", colors.accent);
+    root.style.setProperty("--accent-foreground", colors.foreground);
+    root.style.setProperty("--muted", colors.accent);
+    root.style.setProperty("--card", colors.card);
+    root.style.setProperty("--popover", colors.card);
+    root.style.setProperty("--popover-foreground", colors.foreground);
+    root.style.setProperty("--card-foreground", colors.foreground);
+    root.style.setProperty("--secondary", colors.accent);
+    root.style.setProperty("--secondary-foreground", colors.foreground);
+    root.style.setProperty("--background", colors.background);
+    root.style.setProperty("--border", colors.border);
+    root.style.setProperty("--input", colors.border);
+  }
+
+  function hexToOklch(hex: string): string {
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    let h = 0, s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    // Approximate oklch from HSL
+    const oklchL = 0.18 + l * 0.78;
+    const oklchC = s * 0.22;
+    const oklchH = h * 360;
+    return `oklch(${oklchL.toFixed(3)} ${oklchC.toFixed(3)} ${oklchH.toFixed(1)})`;
+  }
+
+  function adjustOklchLightness(oklch: string, delta: number, max: number): string {
+    const match = oklch.match(/oklch\(([\d.]+)/);
+    if (!match) return oklch;
+    const l = parseFloat(match[1]);
+    return oklch.replace(/oklch\([\d.]+/, "oklch(" + Math.min(max, l + delta).toFixed(3));
+  }
+
+  function getOklchHue(oklch: string): string {
+    const parts = oklch.split(" ");
+    return parts[parts.length - 1];
+  }
+
+  function saveTheme(presetId: string, colors: ThemePreset["colors"]) {
+    setThemePreset(presetId);
+    localStorage.setItem("nav-theme-preset", presetId);
+    localStorage.setItem("nav-theme-colors", JSON.stringify(colors));
+    applyTheme(colors);
+  }
+
   // Category right-click context menu
   const [catMenu, setCatMenu] = useState<{ id: string; x: number; y: number } | null>(null);
 
@@ -145,6 +340,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dropIdx, setDropIdx] = useState<number | null>(null);
   const [dragDeltaY, setDragDeltaY] = useState(0);
+  const [dragEnding, setDragEnding] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const itemHeight = useRef(56);
   const startPointerY = useRef(0);
@@ -160,6 +356,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
   const linkStartPointerX = useRef(0);
   const linkStartPointerY = useRef(0);
   const linkCols = useRef(5);
+  const linkJustDragged = useRef(false);
 
   useEffect(() => {
     function updateTime() {
@@ -177,6 +374,22 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
   useEffect(() => {
     const saved = localStorage.getItem("wallpaper");
     if (saved) setWallpaper(saved);
+  }, []);
+
+  // Load theme from localStorage
+  useEffect(() => {
+    const presetId = localStorage.getItem("nav-theme-preset");
+    const savedColors = localStorage.getItem("nav-theme-colors");
+    if (presetId && savedColors) {
+      try {
+        const colors = JSON.parse(savedColors);
+        setThemePreset(presetId);
+        applyTheme(colors);
+      } catch {}
+    } else {
+      // Apply default dark theme for wallpaper compatibility
+      applyTheme(THEME_PRESETS[0].colors);
+    }
   }, []);
 
   // Load online wallpapers when dialog opens
@@ -202,6 +415,13 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
       loadOnlineWallpapers(1);
     }
   }, [wallpaperDialogOpen, wallpaperTab, loadOnlineWallpapers]);
+
+  // Update sidebar slider position
+  useEffect(() => {
+    if (!listRef.current || !activeCategoryId) return;
+    const el = listRef.current.querySelector(`[data-active-cat="${activeCategoryId}"]`);
+    if (el) setSliderY((el as HTMLElement).offsetTop - listRef.current.offsetTop);
+  }, [activeCategoryId, categories]);
 
   // Close context menus on any click
   useEffect(() => {
@@ -241,15 +461,19 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
 
   function handlePointerUp() {
     if (dragIdx === null) return;
-    if (dropIdx !== null && dragIdx !== dropIdx) {
-      const reordered = [...categories];
-      const [moved] = reordered.splice(dragIdx, 1);
-      reordered.splice(dropIdx, 0, moved);
-      saveCategoryOrder(reordered);
-    }
+    const from = dragIdx;
+    const to = dropIdx;
+    setDragEnding(true);
     setDragIdx(null);
     setDropIdx(null);
     setDragDeltaY(0);
+    if (to !== null && from !== to) {
+      const reordered = [...categories];
+      const [moved] = reordered.splice(from, 1);
+      reordered.splice(to, 0, moved);
+      saveCategoryOrder(reordered);
+    }
+    setTimeout(() => setDragEnding(false), 0);
   }
 
   // ── Link drag ──
@@ -304,22 +528,27 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
 
   function handleLinkPointerUp() {
     if (linkDragIdx === null) return;
-    if (linkDropIdx !== null && linkDragIdx !== linkDropIdx) {
+    const from = linkDragIdx;
+    const to = linkDropIdx;
+    setDragEnding(true);
+    setLinkDragIdx(null);
+    setLinkDropIdx(null);
+    setLinkDragDeltaX(0);
+    setLinkDragDeltaY(0);
+    if (to !== null && from !== to) {
+      linkJustDragged.current = true;
       const catId = activeCategoryId;
       if (catId) {
         const cat = categories.find((c) => c.id === catId);
         if (cat) {
           const reordered = [...cat.links];
-          const [moved] = reordered.splice(linkDragIdx, 1);
-          reordered.splice(linkDropIdx, 0, moved);
+          const [moved] = reordered.splice(from, 1);
+          reordered.splice(to, 0, moved);
           saveLinkOrder(catId, reordered);
         }
       }
     }
-    setLinkDragIdx(null);
-    setLinkDropIdx(null);
-    setLinkDragDeltaX(0);
-    setLinkDragDeltaY(0);
+    setTimeout(() => setDragEnding(false), 0);
   }
 
   function currentLinks(): UserLink[] {
@@ -473,10 +702,27 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
 
   return (
     <div
-      className="min-h-screen"
+      className="min-h-screen select-none"
       style={wallpaper ? {
         background: wallpaper.startsWith("http") ? `url(${wallpaper}) center/cover no-repeat` : wallpaper,
       } : undefined}
+      onWheel={(e) => {
+        if (searchQuery || categories.length < 2) return;
+        if (linkDragIdx !== null || dragIdx !== null) return;
+        if (categoryDialogOpen || linkDialogOpen || wallpaperDialogOpen || themeDialogOpen) return;
+        const now = Date.now();
+        if (now - lastWheelSwitch.current < 200) return;
+        if (Math.abs(e.deltaY) < 30) return;
+        const curIdx = categories.findIndex((c) => c.id === activeCategoryId);
+        if (curIdx < 0) return;
+        const dir = e.deltaY > 0 ? 1 : -1;
+        const len = categories.length;
+        const nextIdx = (curIdx + dir + len) % len;
+        lastWheelSwitch.current = now;
+        setSwitchDir(dir);
+        setActiveCategoryId(categories[nextIdx].id);
+        setSearchQuery("");
+      }}
       onContextMenu={(e) => {
         if ((e.target as HTMLElement).closest("[data-link-item],[data-cat-item]")) return;
         e.preventDefault();
@@ -484,7 +730,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
       }}
     >
       {/* Top bar */}
-      <header className={"sticky top-0 z-50 border-b backdrop-blur-xl " + (wallpaper ? "bg-black/40 border-white/10 text-white" : "bg-background/80")}>
+      <header className={"sticky top-0 z-50 border-b backdrop-blur-xl " + (wallpaper ? "bg-black/30 border-white/8" : "bg-background/80")}>
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 lg:px-8">
           <Link
             href="/public-nav"
@@ -504,7 +750,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
           {/* Search */}
           <div className="flex-1 max-w-md mx-auto">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/60" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 type="search"
                 placeholder="搜索我的导航..."
@@ -525,7 +771,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                 </AvatarFallback>
               </Avatar>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="w-48 bg-popover text-popover-foreground">
               <div className="flex items-center gap-2.5 p-3">
                 <Avatar className="h-9 w-9">
                   <AvatarImage src={user.image ?? ""} alt={user.name} />
@@ -534,8 +780,8 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col space-y-0.5 min-w-0">
-                  <p className="text-sm font-medium leading-none truncate">{user.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  <p className="text-sm font-medium leading-none truncate text-popover-foreground">{user.name}</p>
+                  <p className="text-xs leading-none truncate text-muted-foreground">{user.email}</p>
                 </div>
               </div>
               <DropdownMenuSeparator />
@@ -562,11 +808,21 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
 
       <div className="flex">
         {/* Left sidebar — flush to edge, icon-only */}
-        <aside className={"fixed left-0 top-14 bottom-0 z-40 flex flex-col w-16 backdrop-blur-xl border-r " + (wallpaper ? "bg-black/30 border-white/10" : "bg-background/50")}>
+        <aside className={"fixed left-0 top-14 bottom-0 z-40 flex flex-col w-16 backdrop-blur-xl border-r " + (wallpaper ? "bg-black/30 border-white/8" : "bg-background/50")}>
           <div
             ref={listRef}
-            className="flex-1 flex flex-col items-center overflow-y-auto py-2 scrollbar-none"
+            className="flex-1 flex flex-col items-center overflow-y-auto py-2 scrollbar-none relative"
           >
+            {/* Slider indicator */}
+            {categories.length > 0 && activeCategoryId && (
+              <div
+                className="absolute left-1 right-1 rounded-lg bg-accent transition-all duration-200 ease-out"
+                style={{
+                  top: sliderY,
+                  height: "56px",
+                }}
+              />
+            )}
             {categories.map((cat, idx) => {
               const color = catColors[idx % catColors.length];
               const Icon = iconMap[cat.icon ?? ""] ?? Zap;
@@ -578,11 +834,18 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                   key={cat.id}
                   data-cat-item
                   data-cat-idx={idx}
+                  data-active-cat={isActive ? cat.id : undefined}
                   onPointerDown={(e) => handlePointerDown(idx, e)}
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
                   onPointerCancel={handlePointerUp}
-                  onClick={() => { if (dragIdx === null) { setActiveCategoryId(cat.id); setSearchQuery(""); } }}
+                  onClick={() => {
+                    if (dragIdx === null) {
+                      setSwitchDir(0);
+                      setActiveCategoryId(cat.id);
+                      setSearchQuery("");
+                    }
+                  }}
                   onContextMenu={(e) => {
                     if (dragIdx !== null) return;
                     e.preventDefault();
@@ -591,18 +854,17 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                   title={cat.name}
                   style={{
                     transform: `translateY(${translate}px)${isDragItem ? " scale(1.08)" : ""}`,
-                    transition: isDragItem ? "transform 0ms" : "transform 200ms cubic-bezier(0.2, 0, 0, 1)",
+                    transition: (isDragItem || dragEnding) ? "transform 0ms" : "transform 200ms cubic-bezier(0.2, 0, 0, 1)",
                     zIndex: isDragItem ? 50 : undefined,
                     boxShadow: isDragItem ? "0 8px 25px -5px rgba(0,0,0,0.2)" : undefined,
                     opacity: isDragItem ? 0.9 : 1,
-                    background: isDragItem ? "var(--accent)" : undefined,
                     borderRadius: isDragItem ? "8px" : undefined,
                     overflow: isDragItem ? "hidden" : undefined,
                   }}
                   className={
-                    "flex flex-col items-center gap-1 w-full py-2 px-1 " +
+                    "flex flex-col items-center gap-1 w-full py-2 px-1 relative z-10 " +
                     "select-none touch-none " +
-                    (isActive && !isDragItem ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-accent/40 hover:text-foreground")
+                    (isActive ? "text-accent-foreground" : "text-muted-foreground hover:text-foreground")
                   }
                 >
                   <span
@@ -638,32 +900,37 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
         >
           {/* Clock */}
           <div className="mb-8 text-center">
-            <p className={"text-4xl font-bold tracking-tight tabular-nums " + (wallpaper ? "text-white" : "")}>{timeDisplay.time}</p>
-            <p className={"mt-1 text-sm " + (wallpaper ? "text-white/70" : "text-muted-foreground")}>{timeDisplay.date}</p>
+            <p className={"text-4xl font-bold tracking-tight tabular-nums " + (wallpaper ? "text-foreground" : "")}>{timeDisplay.time}</p>
+            <p className={"mt-1 text-sm " + (wallpaper ? "text-muted-foreground" : "text-muted-foreground")}>{timeDisplay.date}</p>
           </div>
 
-          {/* Category title */}
-          {activeCategory && !searchQuery && (
-            <div className="mb-4">
-              <h2 className={"text-base font-semibold " + (wallpaper ? "text-white" : "text-foreground")}>{activeCategory.name}</h2>
-            </div>
-          )}
-
-          {/* Search results */}
-          {searchQuery && (
-            <div className="mb-4">
-              <p className="text-sm text-muted-foreground">
-                搜索 &quot;{searchQuery}&quot; 找到{" "}
-                <span className="font-semibold text-foreground">{globalFiltered.length}</span> 个链接
-              </p>
-            </div>
-          )}
-
-          {/* Link grid */}
           <div
             ref={linkGridRef}
-            className="flex flex-wrap gap-1"
+            key={activeCategoryId}
+            className="animate-in fade-in-0 duration-200 ease-out"
+            style={{
+              "--tw-enter-translate-y": switchDir !== 0 ? `${switchDir * -24}px` : "0px",
+            } as React.CSSProperties}
           >
+            {/* Category title */}
+            {activeCategory && !searchQuery && (
+              <div className="mb-4">
+                <h2 className="text-base font-semibold text-foreground">{activeCategory.name}</h2>
+              </div>
+            )}
+
+            {/* Search results */}
+            {searchQuery && (
+              <div className="mb-4">
+                <p className="text-sm text-muted-foreground">
+                  搜索 &quot;{searchQuery}&quot; 找到{" "}
+                  <span className="font-semibold text-foreground">{globalFiltered.length}</span> 个链接
+                </p>
+              </div>
+            )}
+
+            {/* Link grid */}
+            <div className="flex flex-wrap gap-1">
             {(searchQuery ? globalFiltered : filteredLinks).map((link, idx) => {
               const favicon = getFaviconUrl(link.url);
               const isDragItem = linkDragIdx === idx;
@@ -678,7 +945,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                   className="relative w-18 h-18"
                   style={{
                     transform: `translate(${tx}px, ${ty}px)${isDragItem ? " scale(1.08)" : ""}`,
-                    transition: isDragItem ? "transform 0ms" : "transform 200ms cubic-bezier(0.2, 0, 0, 1)",
+                    transition: (isDragItem || dragEnding) ? "transform 0ms" : "transform 200ms cubic-bezier(0.2, 0, 0, 1)",
                     zIndex: isDragItem ? 50 : undefined,
                     boxShadow: isDragItem ? "0 8px 25px -5px rgba(0,0,0,0.2)" : undefined,
                     opacity: isDragItem ? 0.9 : 1,
@@ -691,7 +958,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={"flex flex-col items-center justify-center gap-0.5 rounded-lg w-full h-full transition-all select-none " + (wallpaper ? "hover:bg-white/15" : "hover:bg-accent")}
+                    className={"flex flex-col items-center justify-center gap-0.5 rounded-lg w-full h-full transition-all select-none " + (wallpaper ? "hover:bg-white/8" : "hover:bg-white/8")}
                     draggable={false}
                     onPointerDown={(e) => {
                       if (e.button !== 0) return;
@@ -702,7 +969,10 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                     onPointerUp={handleLinkPointerUp}
                     onPointerCancel={handleLinkPointerUp}
                     onClick={(e) => {
-                      if (linkDragIdx !== null) e.preventDefault();
+                      if (linkJustDragged.current) {
+                        e.preventDefault();
+                        linkJustDragged.current = false;
+                      }
                     }}
                     onDragStart={(e) => e.preventDefault()}
                     onContextMenu={(e) => {
@@ -712,14 +982,14 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                       setLinkMenu({ id: link.id, x: e.clientX, y: e.clientY });
                     }}
                   >
-                    <div className={"flex h-8 w-8 items-center justify-center rounded-lg shadow-sm select-none touch-none " + (wallpaper ? "bg-white/20" : "bg-muted")}>
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg shadow-sm select-none touch-none bg-muted">
                       {favicon ? (
                         <img src={favicon} alt="" className="h-4.5 w-4.5 rounded" loading="lazy" />
                       ) : (
-                        <span className={"text-base font-bold " + (wallpaper ? "text-white/80" : "text-muted-foreground")}>{link.title[0]}</span>
+                        <span className="text-base font-bold text-muted-foreground">{link.title[0]}</span>
                       )}
                     </div>
-                    <span className={"text-xs truncate w-full text-center leading-tight " + (wallpaper ? "text-white/90" : "text-foreground")}>
+                    <span className="text-xs truncate w-full text-center leading-tight text-foreground">
                       {link.title}
                     </span>
                   </a>
@@ -765,6 +1035,7 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
               <p className="mt-1 text-xs text-muted-foreground">试试换个关键词</p>
             </div>
           )}
+          </div>
         </main>
       </div>
 
@@ -869,6 +1140,16 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
           >
             <ImageIcon className="h-3.5 w-3.5" />
             切换壁纸
+          </button>
+          <button
+            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
+            onClick={() => {
+              setThemeDialogOpen(true);
+              setBlankMenu(null);
+            }}
+          >
+            <Paintbrush className="h-3.5 w-3.5" />
+            切换主题
           </button>
         </div>
       )}
@@ -1047,6 +1328,131 @@ export function PersonalNavigation({ categories: initialCategories, user }: Pers
                   setCustomWallpaperUrl("");
                   localStorage.removeItem("wallpaper");
                   setWallpaperDialogOpen(false);
+                }}
+              >
+                恢复默认
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Theme picker */}
+      <Dialog open={themeDialogOpen} onOpenChange={setThemeDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>选择主题</DialogTitle>
+          </DialogHeader>
+
+          {/* Tab switcher */}
+          <div className="flex gap-1 rounded-lg bg-muted p-1">
+            <button
+              onClick={() => setThemeTab('preset')}
+              className={"flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-all " + (themeTab === 'preset' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+            >
+              预设主题
+            </button>
+            <button
+              onClick={() => setThemeTab('custom')}
+              className={"flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-all " + (themeTab === 'custom' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+            >
+              自定义
+            </button>
+          </div>
+
+          {themeTab === 'preset' && (
+            <div className="grid grid-cols-4 gap-2">
+              {THEME_PRESETS.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => saveTheme(t.id, t.colors)}
+                  className="group relative flex flex-col items-center gap-1.5"
+                >
+                  <span
+                    className={
+                      "h-14 w-full rounded-xl border-2 transition-all flex items-center justify-center " +
+                      (themePreset === t.id ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary/50")
+                    }
+                    style={{ background: t.colors.card }}
+                  >
+                    <span
+                      className="h-6 w-6 rounded-full"
+                      style={{ background: t.colors.primary }}
+                    />
+                  </span>
+                  <span className="text-[10px] text-muted-foreground group-hover:text-foreground transition-colors">{t.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {themeTab === 'custom' && (
+            <div className="space-y-4 py-2">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">主题色</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    value={customPrimary}
+                    onChange={(e) => setCustomPrimary(e.target.value)}
+                    className="h-9 w-14 rounded-md border cursor-pointer"
+                  />
+                  <Input
+                    value={customPrimary}
+                    onChange={(e) => setCustomPrimary(e.target.value)}
+                    className="flex-1 font-mono text-sm"
+                    placeholder="#6366f1"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">文字颜色</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    value={customForeground}
+                    onChange={(e) => setCustomForeground(e.target.value)}
+                    className="h-9 w-14 rounded-md border cursor-pointer"
+                  />
+                  <Input
+                    value={customForeground}
+                    onChange={(e) => setCustomForeground(e.target.value)}
+                    className="flex-1 font-mono text-sm"
+                    placeholder="#1e1b4b"
+                  />
+                </div>
+              </div>
+              <Button
+                className="w-full"
+                onClick={() => {
+                  const primaryOklch = hexToOklch(customPrimary);
+                  const foregroundOklch = hexToOklch(customForeground);
+                  saveTheme('custom', {
+                    primary: primaryOklch,
+                    foreground: foregroundOklch,
+                    mutedForeground: adjustOklchLightness(foregroundOklch, 0.35, 0.7),
+                    accent: adjustOklchLightness(primaryOklch, 0.42, 0.95),
+                    card: 'oklch(0.98 0.005 ' + getOklchHue(primaryOklch),
+                    background: 'oklch(0.982 0.005 ' + getOklchHue(primaryOklch),
+                    border: 'oklch(0.91 0.01 ' + getOklchHue(primaryOklch),
+                  });
+                  setThemeDialogOpen(false);
+                }}
+              >
+                应用主题
+              </Button>
+            </div>
+          )}
+
+          {themePreset !== 'default' && (
+            <div className="flex justify-end border-t pt-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  const def = THEME_PRESETS[0];
+                  saveTheme('default', def.colors);
+                  setThemeDialogOpen(false);
                 }}
               >
                 恢复默认
